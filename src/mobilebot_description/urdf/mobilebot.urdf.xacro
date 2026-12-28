@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mobilebot">
+
+  <!-- Include properties and macros -->
+  <xacro:include filename="$(find mobilebot_description)/urdf/properties.xacro"/>
+  <xacro:include filename="$(find mobilebot_description)/urdf/macros.xacro"/>
+
+  <!-- Ground reference frame (z = 0) -->
+  <link name="base_footprint"/>
+
+  <!-- Main chassis -->
+  <xacro:box_link
+    link_name="base_link"
+    size_x="${chassis_length}"
+    size_y="${chassis_width}"
+    size_z="${chassis_height}"
+    mass="${chassis_mass}"
+    color_rgba="${chassis_color}"
+    xyz="0 0 ${float(chassis_height)/2.0}"
+    rpy="0 0 0"/>
+
+  <joint name="base_footprint_to_base_link" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Left drive wheel -->
+  <xacro:wheel_link
+    link_name="left_wheel_link"
+    radius="${wheel_radius}"
+    width="${wheel_width}"
+    mass="${wheel_mass}"
+    color_rgba="${wheel_color}"/>
+
+  <joint name="base_to_left_wheel" type="continuous">
+    <parent link="base_link"/>
+    <child link="left_wheel_link"/>
+    <origin xyz="${-float(chassis_length)/4.0} ${float(wheel_separation)/2.0} 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- Right drive wheel -->
+  <xacro:wheel_link
+    link_name="right_wheel_link"
+    radius="${wheel_radius}"
+    width="${wheel_width}"
+    mass="${wheel_mass}"
+    color_rgba="${wheel_color}"/>
+
+  <joint name="base_to_right_wheel" type="continuous">
+    <parent link="base_link"/>
+    <child link="right_wheel_link"/>
+    <origin xyz="${-float(chassis_length)/4.0} ${-float(wheel_separation)/2.0} 0" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- Front caster wheel -->
+  <xacro:caster_link
+    link_name="caster_wheel_link"
+    radius="${caster_radius}"
+    mass="${caster_mass}"
+    color_rgba="${caster_color}"/>
+
+  <joint name="base_to_caster" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_wheel_link"/>
+    <origin xyz="${float(chassis_length)/3.0} 0 ${-(float(wheel_radius) - float(caster_radius))}" rpy="0 0 0"/>
+  </joint>
+
+</robot>
