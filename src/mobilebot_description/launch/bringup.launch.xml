@@ -1,0 +1,44 @@
+<launch>
+  <!-- Resolve paths dynamically inside the installed package (portable across any PC) -->
+  <let name="urdf_path"
+       value="$(find-pkg-share mobilebot_description)/urdf/mobilebot.urdf.xacro" />
+  <let name="rviz_config_path"
+       value="$(find-pkg-share mobilebot_description)/config/rviz_config.rviz" />
+  <let name="ros_gz_bridge_path"
+       value="$(find-pkg-share mobilebot_description)/config/ros_gz_bridge.yaml" />
+
+  <!-- Let Gazebo Fortress locate package meshes/resources if needed -->
+  <set_env name="IGN_GAZEBO_RESOURCE_PATH"
+           value="$(find-pkg-share mobilebot_description)/../"/>
+
+  <!-- Start Gazebo Fortress with the empty world (-r starts simulation running immediately) -->
+  <executable cmd="ign gazebo -r empty.sdf" output="screen"/>
+
+  <!-- Expand Xacro into URDF, publish /robot_description, and broadcast link transforms -->
+  <node pkg="robot_state_publisher" exec="robot_state_publisher" output="screen">
+    <param name="robot_description"
+           value="$(command 'xacro $(var urdf_path)')" />
+    <!-- Sync timestamps with Gazebo's simulated /clock instead of system wall time -->
+    <param name="use_sim_time" value="true"/>
+  </node>
+
+  <!-- Launch RViz2 with our saved display layout, synced to Gazebo's /clock -->
+  <node pkg="rviz2" exec="rviz2" output="screen"
+        args="-d $(var rviz_config_path)">
+    <param name="use_sim_time" value="true"/>
+  </node>
+
+  <!-- Spawn the mobilebot model into Gazebo from /robot_description (1 cm above ground to avoid floor clipping) -->
+  <node pkg="ros_gz_sim" exec="create" output="screen"
+        args="-world empty -topic /robot_description -name mobilebot -z 0.01"/>
+
+  <!-- Bridge topics between Gazebo Fortress (Ignition) and ROS 2 (DDS) using ros_gz_bridge.yaml:
+       /clock, /joint_states, /odom, /tf (GZ -> ROS) and /cmd_vel (ROS -> GZ) -->
+  <node pkg="ros_gz_bridge" exec="parameter_bridge"
+        name="ros_gz_bridge" output="screen">
+    <param name="config_file" value="$(var ros_gz_bridge_path)"/>
+    <!-- Latch /tf_static so late-joining nodes like RViz2 still receive static transforms -->
+    <param name="qos_overrides./tf_static.publisher.durability"
+           value="transient_local"/>
+  </node>
+</launch>
