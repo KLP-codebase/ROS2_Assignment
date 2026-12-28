@@ -4,7 +4,8 @@
   <!-- Include properties and macros -->
   <xacro:include filename="$(find mobilebot_description)/urdf/properties.xacro"/>
   <xacro:include filename="$(find mobilebot_description)/urdf/macros.xacro"/>
-
+  <xacro:include filename="$(find mobilebot_description)/urdf/gz_properties.xacro"/>
+  
   <!-- Ground reference frame (z = 0) -->
   <link name="base_footprint"/>
 
